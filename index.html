@@ -84,7 +84,13 @@
 
         html,
         body {
-            min-height: 100%
+            min-height: 100%;
+            -webkit-user-select: none;
+            user-select: none
+        }
+
+        img {
+            -webkit-user-drag: none
         }
 
         body {
@@ -265,7 +271,9 @@
             content: "";
             position: absolute;
             inset: 0;
-            linear-gradient(180deg, rgba(10, 17, 36, .25), rgba(10, 17, 36, .6))
+            z-index: 0;
+            background: radial-gradient(ellipse at 50% 0%, rgba(10, 17, 36, 0) 0%, rgba(10, 17, 36, .45) 100%),
+                linear-gradient(180deg, rgba(10, 17, 36, .2), rgba(10, 17, 36, .5))
         }
 
         .orb {
@@ -296,6 +304,22 @@
             animation: drift 28s ease-in-out infinite alternate-reverse
         }
 
+        .fog-canvas {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            display: none;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1.2s ease .15s
+        }
+
+        body.ready .fog-canvas {
+            opacity: 1
+        }
+
         @keyframes drift {
             from {
                 translate: 0 0
@@ -313,6 +337,7 @@
             position: relative;
             z-index: 1;
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             justify-content: center;
             align-items: flex-start;
@@ -755,6 +780,19 @@
                 padding-top: 24px
             }
         }
+
+        /* PC / widescreen landscape: align card left and reveal interactive accent fog on the right */
+        @media (min-aspect-ratio: 6/5) and (min-width: 960px) {
+            main {
+                justify-content: flex-start;
+                padding-left: clamp(36px, 6vw, 96px);
+                padding-right: 32px
+            }
+
+            .fog-canvas {
+                display: block
+            }
+        }
     </style>
 </head>
 
@@ -768,6 +806,7 @@
     <div class="bg" aria-hidden="true">
         <div class="orb a" data-depth="14"></div>
         <div class="orb b" data-depth="-20"></div>
+        <canvas class="fog-canvas" id="fogCanvas"></canvas>
     </div>
 
     <main>
@@ -1010,6 +1049,277 @@
             var reduce = window.matchMedia("(prefers-reduced-motion:reduce)").matches;
             var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
             var splashEl = $("splash");
+
+            // Interactive right-side accent fog (active on PC / widescreen aspect ratios)
+            (function initRightFog() {
+                var canvas = $("fogCanvas");
+                if (!canvas || !canvas.getContext) return;
+                var ctx = canvas.getContext("2d");
+                var pcQuery = window.matchMedia("(min-aspect-ratio: 6/5) and (min-width: 960px)");
+                var cardEl = document.querySelector(".card");
+
+                var COLORS = [
+                    [255, 103, 102], // accent-1 coral
+                    [202, 40, 81],   // accent-2 crimson
+                    [255, 177, 115], // accent-3 apricot
+                    [255, 227, 179], // accent-4 cream
+                    [100, 120, 163], // steel midnight
+                    [78, 116, 204]   // midnight accent blue
+                ];
+
+                var w = 0, h = 0, scale = 0.5;
+                var zoneLeft = 0, zoneCx = 0, zoneSpan = 240;
+                var rafId = 0, lastT = 0, hueIdx = 0;
+                var pointer = { x: 0, y: 0, sx: 0, sy: 0, active: false, down: false, travel: 0, lastSpawn: 0 };
+                var clouds = [], wisps = [];
+
+                function measure() {
+                    var vw = window.innerWidth, vh = window.innerHeight;
+                    w = Math.max(1, Math.round(vw * scale));
+                    h = Math.max(1, Math.round(vh * scale));
+                    canvas.width = w;
+                    canvas.height = h;
+                    var cardRight = cardEl ? (cardEl.offsetLeft + cardEl.offsetWidth) : vw * 0.36;
+                    zoneLeft = cardRight * scale;
+                    zoneCx = zoneLeft + (w - zoneLeft) * 0.52;
+                    zoneSpan = Math.max(90, (w - zoneLeft) * 0.42);
+                    if (!pointer.active) {
+                        pointer.x = pointer.sx = zoneCx;
+                        pointer.y = pointer.sy = h * 0.5;
+                    }
+                    if (clouds.length) {
+                        var baseR = Math.max(115, Math.min(w - zoneLeft, h) * 0.44);
+                        clouds.forEach(function (c) { c.r = baseR * c.rMul; });
+                    }
+                }
+
+                function buildClouds() {
+                    clouds = [];
+                    var baseR = Math.max(115, Math.min(w - zoneLeft, h) * 0.44);
+                    var layout = [
+                        { ox: -0.35, oy: 0.24, r: 1.05, c: 0, a: 0.38, sp: 0.34 },
+                        { ox: 0.28, oy: 0.20, r: 0.92, c: 2, a: 0.34, sp: 0.29 },
+                        { ox: 0.02, oy: 0.48, r: 1.15, c: 1, a: 0.36, sp: 0.25 },
+                        { ox: -0.25, oy: 0.74, r: 0.95, c: 4, a: 0.36, sp: 0.37 },
+                        { ox: 0.35, oy: 0.68, r: 1.08, c: 5, a: 0.34, sp: 0.31 },
+                        { ox: 0.12, oy: 0.34, r: 0.78, c: 3, a: 0.26, sp: 0.43 },
+                        { ox: -0.10, oy: 0.60, r: 0.85, c: 0, a: 0.28, sp: 0.39 }
+                    ];
+                    layout.forEach(function (cfg, idx) {
+                        var hx = zoneCx + cfg.ox * zoneSpan * 1.4;
+                        var hy = h * cfg.oy;
+                        clouds.push({
+                            ox: cfg.ox, oy: cfg.oy, rMul: cfg.r,
+                            x: hx, y: hy, vx: 0, vy: 0,
+                            r: baseR * cfg.r,
+                            rgb: COLORS[cfg.c],
+                            alpha: cfg.a,
+                            speed: cfg.sp,
+                            phase: idx * 1.15
+                        });
+                    });
+                }
+
+                function drawGlow(x, y, r, rgb, a) {
+                    if (a <= 0.004 || r <= 1) return;
+                    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+                    g.addColorStop(0, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + Math.min(1, a).toFixed(3) + ")");
+                    g.addColorStop(0.45, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + Math.min(1, a * 0.46).toFixed(3) + ")");
+                    g.addColorStop(1, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0)");
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.arc(x, y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                function spawnWisp(x, y, vx, vy, rMul, alphaMul) {
+                    var rgb = COLORS[hueIdx % COLORS.length];
+                    hueIdx++;
+                    var baseR = Math.max(54, Math.min(w, h) * 0.14) * (rMul || 1);
+                    wisps.push({
+                        x: x, y: y, vx: vx, vy: vy,
+                        r: baseR * 0.55, maxR: baseR * 1.65,
+                        rgb: rgb,
+                        life: 0,
+                        maxLife: 1.3 + Math.random() * 0.55,
+                        alpha: 0.36 * (alphaMul || 1)
+                    });
+                    if (wisps.length > 48) wisps.shift();
+                }
+
+                function renderFrame(now) {
+                    if (!pcQuery.matches || document.hidden) { rafId = 0; return; }
+
+                    var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
+                    lastT = now;
+                    var t = now * 0.001;
+
+                    ctx.clearRect(0, 0, w, h);
+                    ctx.globalCompositeOperation = "screen";
+
+                    // Smooth pointer position
+                    pointer.sx += (pointer.x - pointer.sx) * Math.min(1, dt * 10);
+                    pointer.sy += (pointer.y - pointer.sy) * Math.min(1, dt * 10);
+
+                    var inRightZone = pointer.active && pointer.sx > zoneLeft - 40;
+                    var attractRange = Math.max(200, zoneSpan * 1.6);
+
+                    for (var i = 0; i < clouds.length; i++) {
+                        var c = clouds[i];
+                        var homeX = zoneCx + c.ox * zoneSpan * 1.35 + Math.sin(t * c.speed + c.phase) * zoneSpan * 0.28;
+                        var homeY = h * c.oy + Math.cos(t * c.speed * 0.85 + c.phase * 1.3) * h * 0.09;
+
+                        // Spring back toward drifting home position
+                        c.vx += (homeX - c.x) * 4.5 * dt;
+                        c.vy += (homeY - c.y) * 4.5 * dt;
+
+                        // Interactive attraction + swirl around cursor
+                        if (pointer.active) {
+                            var dx = pointer.sx - c.x;
+                            var dy = pointer.sy - c.y;
+                            var dist = Math.hypot(dx, dy) || 1;
+                            if (dist < attractRange) {
+                                var falloff = (1 - dist / attractRange) * (inRightZone ? 1 : 0.35);
+                                var pull = (pointer.down ? 560 : 380) * falloff;
+                                var swirl = (pointer.down ? 440 : 280) * falloff * (i % 2 === 0 ? 1 : -1);
+                                c.vx += (dx / dist * pull - dy / dist * swirl) * dt;
+                                c.vy += (dy / dist * pull + dx / dist * swirl) * dt;
+                            }
+                        }
+
+                        var damp = Math.pow(0.08, dt);
+                        c.vx *= damp;
+                        c.vy *= damp;
+                        c.x += c.vx * dt;
+                        c.y += c.vy * dt;
+
+                        var pulse = 1 + 0.1 * Math.sin(t * 0.9 + c.phase);
+                        drawGlow(c.x, c.y, c.r * pulse, c.rgb, c.alpha);
+                    }
+
+                    // Soft interactive cursor aura in the right empty space
+                    if (inRightZone) {
+                        var auraRgb = COLORS[Math.floor(t * 0.5) % COLORS.length];
+                        var auraR = Math.max(105, Math.min(w, h) * (pointer.down ? 0.34 : 0.28));
+                        drawGlow(pointer.sx, pointer.sy, auraR, auraRgb, pointer.down ? 0.38 : 0.28);
+                    }
+
+                    // Expanding & fading mouse trail wisps
+                    for (var j = wisps.length - 1; j >= 0; j--) {
+                        var p = wisps[j];
+                        p.life += dt;
+                        if (p.life >= p.maxLife) { wisps.splice(j, 1); continue; }
+                        var prog = p.life / p.maxLife;
+                        p.vx *= Math.pow(0.2, dt);
+                        p.vy *= Math.pow(0.2, dt);
+                        p.x += p.vx * dt;
+                        p.y += p.vy * dt;
+                        var curR = p.r + (p.maxR - p.r) * (1 - Math.pow(1 - prog, 2));
+                        var curA = p.alpha * Math.sin(prog * Math.PI);
+                        drawGlow(p.x, p.y, curR, p.rgb, curA);
+                    }
+
+                    if (!reduce) rafId = requestAnimationFrame(renderFrame);
+                }
+
+                function start() {
+                    measure();
+                    buildClouds();
+                    if (reduce) {
+                        ctx.clearRect(0, 0, w, h);
+                        ctx.globalCompositeOperation = "screen";
+                        clouds.forEach(function (c) { drawGlow(c.x, c.y, c.r, c.rgb, c.alpha); });
+                        return;
+                    }
+                    if (!rafId && pcQuery.matches && !document.hidden) {
+                        lastT = 0;
+                        rafId = requestAnimationFrame(renderFrame);
+                    }
+                }
+
+                function stop() {
+                    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+                    ctx.clearRect(0, 0, w, h);
+                    wisps = [];
+                }
+
+                function syncMode() {
+                    if (pcQuery.matches) start();
+                    else stop();
+                }
+
+                window.addEventListener("pointermove", function (e) {
+                    if (!pcQuery.matches || reduce) return;
+                    var nx = e.clientX * scale, ny = e.clientY * scale;
+                    var dx = nx - pointer.x, dy = ny - pointer.y;
+                    var step = Math.hypot(dx, dy);
+                    pointer.x = nx;
+                    pointer.y = ny;
+                    pointer.active = true;
+                    pointer.down = (e.buttons & 1) === 1;
+                    pointer.travel += step;
+
+                    var now = performance.now();
+                    var minTravel = pointer.down ? 2.5 : 5;
+                    var minGap = pointer.down ? 22 : 34;
+                    if (nx > zoneLeft - 20 && pointer.travel >= minTravel && now - pointer.lastSpawn > minGap) {
+                        pointer.lastSpawn = now;
+                        pointer.travel = 0;
+                        spawnWisp(
+                            nx, ny,
+                            dx * 3.5 + (Math.random() - 0.5) * 32,
+                            dy * 3.5 + (Math.random() - 0.5) * 32,
+                            (pointer.down ? 1.2 : 0.95) + Math.random() * 0.4,
+                            pointer.down ? 1.25 : 1
+                        );
+                    }
+                }, { passive: true });
+
+                window.addEventListener("pointerdown", function (e) {
+                    if (!pcQuery.matches || reduce) return;
+                    if (e.target && e.target.closest && e.target.closest(".card")) return;
+                    var cx = e.clientX * scale, cy = e.clientY * scale;
+                    pointer.x = cx;
+                    pointer.y = cy;
+                    pointer.active = true;
+                    pointer.down = true;
+                    if (cx < zoneLeft - 20) return;
+                    for (var k = 0; k < 6; k++) {
+                        var ang = (Math.PI * 2 * k) / 6 + Math.random() * 0.4;
+                        var spd = 55 + Math.random() * 55;
+                        spawnWisp(cx, cy, Math.cos(ang) * spd, Math.sin(ang) * spd, 1.2, 1.3);
+                    }
+                    clouds.forEach(function (c) {
+                        var dx = c.x - cx, dy = c.y - cy;
+                        var d = Math.hypot(dx, dy) || 1;
+                        if (d < zoneSpan * 1.8) {
+                            var push = (1 - d / (zoneSpan * 1.8)) * 220;
+                            c.vx += (dx / d) * push;
+                            c.vy += (dy / d) * push;
+                        }
+                    });
+                }, { passive: true });
+
+                window.addEventListener("pointerup", function () {
+                    pointer.down = false;
+                }, { passive: true });
+                window.addEventListener("pointercancel", function () {
+                    pointer.down = false;
+                }, { passive: true });
+
+                window.addEventListener("resize", function () {
+                    if (pcQuery.matches) {
+                        measure();
+                        if (!clouds.length) buildClouds();
+                    }
+                }, { passive: true });
+
+                document.addEventListener("visibilitychange", syncMode);
+                if (pcQuery.addEventListener) pcQuery.addEventListener("change", syncMode);
+                else if (pcQuery.addListener) pcQuery.addListener(syncMode);
+
+                syncMode();
+            })();
 
             var minWait = wait(reduce ? 200 : CONFIG.splash.minMs);
             var maxWait = wait(7000);
