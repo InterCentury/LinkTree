@@ -99,6 +99,7 @@
             font-family: var(--font);
             -webkit-font-smoothing: antialiased;
             overflow-x: hidden;
+            overflow-x: clip;
         }
 
         @media (prefers-reduced-motion:reduce) {
@@ -230,7 +231,8 @@
         body.ready .rise,
         body.ready .banner,
         body.ready .avatar,
-        body.ready .status {
+        body.ready .status,
+        body.ready .showcase {
             animation-play-state: running
         }
 
@@ -781,16 +783,394 @@
             }
         }
 
-        /* PC / widescreen landscape: align card left and reveal interactive accent fog on the right */
+        /* ============================================================
+   RIGHT-SIDE SPOTLIGHT LINK CARDS (PC)
+   ============================================================ */
+        .showcase {
+            --c: var(--accent-1);
+            display: none;
+            flex: 1;
+            min-width: 0;
+            max-width: 440px;
+            margin: 0 auto;
+            position: sticky;
+            top: max(48px, calc(50dvh - 185px));
+            flex-direction: column;
+            gap: 14px;
+            animation: cardIn .95s var(--ease) backwards .14s;
+            animation-play-state: paused
+        }
+
+        .show-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 0 4px
+        }
+
+        .show-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            color: var(--text-soft)
+        }
+
+        .show-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--c);
+            box-shadow: 0 0 12px var(--c);
+            transition: background .45s ease, box-shadow .45s ease
+        }
+
+        .show-count {
+            font-weight: 600;
+            color: var(--text-dim);
+            letter-spacing: .04em
+        }
+
+        .show-ctrls {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .show-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            border: 1px solid rgba(171, 175, 181, .16);
+            background: rgba(12, 21, 43, .65);
+            color: var(--text-soft);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: transform .35s var(--ease), border-color .3s ease, color .3s ease, background .3s ease
+        }
+
+        .show-btn svg {
+            width: 15px;
+            height: 15px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round
+        }
+
+        .show-btn:hover,
+        .show-btn:focus-visible {
+            transform: translateY(-2px);
+            color: #fff;
+            border-color: color-mix(in srgb, var(--c) 55%, transparent);
+            background: rgba(25, 41, 82, .75);
+            outline: none
+        }
+
+        .show-btn:active {
+            transform: scale(.94)
+        }
+
+        .spot-deck {
+            display: grid;
+            perspective: 1000px
+        }
+
+        .spot-card {
+            --mx: 50%;
+            --my: 50%;
+            --rx: 0deg;
+            --ry: 0deg;
+            --c: var(--accent-1);
+            --ic: var(--ink);
+            --dir: 1;
+            grid-area: 1 / 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 24px;
+            border-radius: var(--radius);
+            text-decoration: none;
+            color: var(--text);
+            background: linear-gradient(155deg, rgba(25, 41, 82, .62), rgba(12, 21, 43, .82));
+            border: 1px solid color-mix(in srgb, var(--c) 28%, rgba(171, 175, 181, .16));
+            box-shadow: 0 26px 56px -22px rgba(0, 0, 0, .75), 0 0 60px -28px color-mix(in srgb, var(--c) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, .07);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            overflow: hidden;
+            isolation: isolate;
+            transform: rotateX(var(--rx)) rotateY(var(--ry));
+            transform-style: preserve-3d;
+            transition: transform .38s var(--ease), border-color .35s ease, box-shadow .45s var(--ease)
+        }
+
+        .spot-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            opacity: .55;
+            background: radial-gradient(320px circle at var(--mx) var(--my), color-mix(in srgb, var(--c) 26%, transparent), transparent 68%);
+            transition: opacity .35s ease
+        }
+
+        .spot-card:hover,
+        .spot-card:focus-visible {
+            border-color: color-mix(in srgb, var(--c) 65%, transparent);
+            box-shadow: 0 30px 64px -20px rgba(0, 0, 0, .8), 0 0 72px -22px color-mix(in srgb, var(--c) 68%, transparent), inset 0 1px 0 rgba(255, 255, 255, .12);
+            outline: none
+        }
+
+        .spot-card:hover::before,
+        .spot-card:focus-visible::before {
+            opacity: 1
+        }
+
+        .spot-card.is-entering {
+            animation: spotIn .58s var(--ease) both
+        }
+
+        .spot-card.is-leaving {
+            pointer-events: none;
+            animation: spotOut .42s var(--ease) forwards
+        }
+
+        @keyframes spotIn {
+            from {
+                opacity: 0;
+                transform: translate3d(calc(var(--dir) * 26px), 10px, 0) scale(.96);
+                filter: blur(8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: rotateX(var(--rx)) rotateY(var(--ry)) scale(1);
+                filter: blur(0)
+            }
+        }
+
+        @keyframes spotOut {
+            from {
+                opacity: 1;
+                transform: rotateX(var(--rx)) rotateY(var(--ry)) scale(1);
+                filter: blur(0)
+            }
+
+            to {
+                opacity: 0;
+                transform: translate3d(calc(var(--dir) * -22px), -10px, 0) scale(.96);
+                filter: blur(6px)
+            }
+        }
+
+        .spot-top {
+            display: flex;
+            align-items: center;
+            gap: 15px
+        }
+
+        .spot-ico {
+            flex: none;
+            width: 54px;
+            height: 54px;
+            border-radius: 15px;
+            display: grid;
+            place-items: center;
+            background: rgba(10, 17, 36, .68);
+            border: 1px solid color-mix(in srgb, var(--c) 38%, transparent);
+            color: var(--c);
+            box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--c) 50%, transparent);
+            transition: transform .45s var(--ease), background .35s ease, color .35s ease
+        }
+
+        .spot-ico svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.85;
+            stroke-linecap: round;
+            stroke-linejoin: round
+        }
+
+        .spot-card:hover .spot-ico,
+        .spot-card:focus-visible .spot-ico {
+            transform: rotate(-6deg) scale(1.06);
+            background: var(--c);
+            color: var(--ic)
+        }
+
+        .spot-meta {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px
+        }
+
+        .spot-name {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -.015em;
+            line-height: 1.15
+        }
+
+        .spot-sub {
+            font-size: 13px;
+            color: var(--text-dim);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .spot-cta {
+            flex: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--c);
+            background: rgba(10, 17, 36, .6);
+            border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
+            transition: transform .4s var(--ease), background .3s ease, color .3s ease
+        }
+
+        .spot-cta svg {
+            width: 14px;
+            height: 14px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round
+        }
+
+        .spot-card:hover .spot-cta,
+        .spot-card:focus-visible .spot-cta {
+            transform: translateX(2px);
+            background: var(--c);
+            color: var(--ic)
+        }
+
+        .spot-note {
+            font-size: 14px;
+            line-height: 1.55;
+            color: var(--text-soft)
+        }
+
+        .spot-progress {
+            height: 3px;
+            border-radius: 999px;
+            background: rgba(171, 175, 181, .14);
+            overflow: hidden
+        }
+
+        .spot-bar {
+            height: 100%;
+            width: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, color-mix(in srgb, var(--c) 65%, transparent), var(--c));
+            transform-origin: left center;
+            animation: spotProgress 3.8s linear forwards
+        }
+
+        .showcase.is-paused .spot-bar,
+        .showcase.is-hover .spot-bar {
+            animation-play-state: paused
+        }
+
+        @keyframes spotProgress {
+            from {
+                transform: scaleX(0)
+            }
+
+            to {
+                transform: scaleX(1)
+            }
+        }
+
+        .spot-dock {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 6px 2px
+        }
+
+        .dock-pill {
+            --c: var(--steel);
+            position: relative;
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            border: 1px solid rgba(171, 175, 181, .14);
+            background: rgba(12, 21, 43, .65);
+            color: var(--text-dim);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: width .4s var(--ease), transform .35s var(--ease), color .3s ease, border-color .3s ease, background .3s ease, box-shadow .4s var(--ease)
+        }
+
+        .dock-pill svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round
+        }
+
+        .dock-pill:hover,
+        .dock-pill:focus-visible {
+            transform: translateY(-3px);
+            color: var(--c);
+            border-color: color-mix(in srgb, var(--c) 50%, transparent);
+            outline: none
+        }
+
+        .dock-pill.is-active {
+            width: 50px;
+            color: var(--c);
+            background: rgba(25, 41, 82, .8);
+            border-color: color-mix(in srgb, var(--c) 65%, transparent);
+            box-shadow: 0 8px 22px -10px var(--c)
+        }
+
+        /* PC / widescreen landscape: align card left and reveal interactive accent fog + spotlight cards on the right */
         @media (min-aspect-ratio: 6/5) and (min-width: 960px) {
             main {
                 justify-content: flex-start;
+                gap: clamp(32px, 5vw, 72px);
                 padding-left: 48px;
-                padding-right: 32px
+                padding-right: 48px
+            }
+
+            .card {
+                flex: none
             }
 
             .fog-canvas {
                 display: block
+            }
+
+            .showcase {
+                display: flex
             }
         }
     </style>
@@ -860,6 +1240,25 @@
 
             <ul class="links" id="links"></ul>
         </article>
+
+        <aside class="showcase" id="showcase" aria-label="Featured link cards">
+            <div class="show-head">
+                <span class="show-label"><i class="show-dot"></i>Spotlight <span class="show-count" id="showCount">01 / 09</span></span>
+                <div class="show-ctrls">
+                    <button type="button" class="show-btn" id="showPrev" aria-label="Previous link">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <button type="button" class="show-btn" id="showToggle" aria-label="Pause cycling">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+                    </button>
+                    <button type="button" class="show-btn" id="showNext" aria-label="Next link">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="spot-deck" id="spotDeck"></div>
+            <div class="spot-dock" id="spotDock" role="tablist" aria-label="Select link card"></div>
+        </aside>
     </main>
 
     <script>
@@ -889,17 +1288,17 @@
             // The short text under each name is generated from the url automatically;
             // add  label: "custom text"  to override it.
             links: [
-                { name: "YouTube", icon: "youtube", url: "https://www.youtube.com/@interblink", color: 1 },
-                { name: "Instagram", icon: "instagram", url: "https://www.instagram.com/interblink/", color: 2 },
-                { name: "TikTok", icon: "tiktok", url: "https://www.tiktok.com/@intercentury", color: 3 },
-                { name: "X", icon: "x", url: "https://x.com/i3skyee", color: 4 },
-                { name: "Threads", icon: "threads", url: "https://www.threads.com/@interblink", color: 5 },
-                { name: "LinkedIn", icon: "linkedin", url: "https://www.linkedin.com/in/maruf-hasan-065002400/", color: 1 },
-                { name: "Pinterest", icon: "pinterest", url: "https://www.pinterest.com/Interblink/", color: 2 },
-                { name: "GitHub", icon: "github", url: "https://github.com/InterCentury", color: 3 },
+                { name: "YouTube", icon: "youtube", url: "https://www.youtube.com/@interblink", note: "Videos, builds & creative experiments.", color: 1 },
+                { name: "Instagram", icon: "instagram", url: "https://www.instagram.com/interblink/", note: "Snapshots, design drops & daily updates.", color: 2 },
+                { name: "TikTok", icon: "tiktok", url: "https://www.tiktok.com/@intercentury", note: "Short coding clips & quick demos.", color: 3 },
+                { name: "X", icon: "x", url: "https://x.com/i3skyee", note: "Devlogs, thoughts & small project updates.", color: 4 },
+                { name: "Threads", icon: "threads", url: "https://www.threads.com/@interblink", note: "Casual posts & side-project notes.", color: 5 },
+                { name: "LinkedIn", icon: "linkedin", url: "https://www.linkedin.com/in/maruf-hasan-065002400/", note: "Background, skills & developer profile.", color: 1 },
+                { name: "Pinterest", icon: "pinterest", url: "https://www.pinterest.com/Interblink/", note: "Visual inspiration, palettes & boards.", color: 2 },
+                { name: "GitHub", icon: "github", url: "https://github.com/InterCentury", note: "Repositories, experiments & open-source code.", color: 3 },
                 // Discord has no public link from a username alone, so this one copies it on click.
                 // (Prefer a link? Replace "copy" with  url: "https://discord.gg/yourInvite"  )
-                { name: "Discord", icon: "discord", copy: "intercentury", label: "@intercentury \u2022 tap to copy", color: 4 }
+                { name: "Discord", icon: "discord", copy: "intercentury", label: "@intercentury \u2022 tap to copy", note: "Click to copy my Discord username.", color: 4 }
             ]
         };
 
@@ -1277,7 +1676,7 @@
 
                 window.addEventListener("pointerdown", function (e) {
                     if (!pcQuery.matches || reduce) return;
-                    if (e.target && e.target.closest && e.target.closest(".card")) return;
+                    if (e.target && e.target.closest && e.target.closest(".card, .showcase")) return;
                     var cx = e.clientX * scale, cy = e.clientY * scale;
                     pointer.x = cx;
                     pointer.y = cy;
@@ -1321,12 +1720,242 @@
                 syncMode();
             })();
 
+            // Right-side Spotlight Link Cards (one-by-one cycling + smooth interactive preview)
+            (function initShowcase() {
+                var showcase = $("showcase"), deck = $("spotDeck"), dock = $("spotDock"), countEl = $("showCount");
+                var prevBtn = $("showPrev"), toggleBtn = $("showToggle"), nextBtn = $("showNext");
+                if (!showcase || !deck || !dock || !CONFIG.links.length) return;
+
+                var pcQuery = window.matchMedia("(min-aspect-ratio: 6/5) and (min-width: 960px)");
+                var PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>';
+                var PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>';
+                var COPY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+                var CYCLE_MS = 3800;
+
+                var cur = 0, paused = reduce, hovering = false, ready = false;
+                var timer = 0, stepStart = 0, remaining = CYCLE_MS;
+                var pills = [];
+
+                function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+                function buildCard(l, dir) {
+                    var a = document.createElement("a");
+                    a.className = "spot-card is-entering";
+                    var subText = l.label || (l.url ? shortUrl(l.url) : "");
+                    var accent = "var(--accent-" + (l.color || 5) + ")";
+                    a.style.setProperty("--c", accent);
+                    a.style.setProperty("--dir", dir >= 0 ? 1 : -1);
+                    if (l.color === 2) a.style.setProperty("--ic", "var(--accent-4)");
+
+                    if (l.copy) {
+                        a.href = "#";
+                        a.dataset.copy = l.copy;
+                        a.dataset.label = subText;
+                        a.setAttribute("aria-label", l.name + " - copy username " + l.copy);
+                    } else {
+                        a.href = l.url;
+                        a.target = "_blank";
+                        a.rel = "noopener noreferrer";
+                        a.setAttribute("aria-label", l.name + " - " + subText);
+                    }
+
+                    a.innerHTML =
+                        '<div class="spot-top">' +
+                            '<span class="spot-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[l.icon] || "") + '</svg></span>' +
+                            '<span class="spot-meta"><span class="spot-name"></span><span class="spot-sub"></span></span>' +
+                            '<span class="spot-cta"><span></span>' + (l.copy ? COPY_SVG : ARROW) + '</span>' +
+                        '</div>' +
+                        '<p class="spot-note"></p>' +
+                        '<div class="spot-progress"><div class="spot-bar"></div></div>';
+
+                    a.querySelector(".spot-name").textContent = l.name;
+                    a.querySelector(".spot-sub").textContent = subText;
+                    a.querySelector(".spot-cta span").textContent = l.copy ? "Copy" : "Open";
+                    a.querySelector(".spot-note").textContent = l.note || ("Explore " + l.name + " (" + subText + ")");
+
+                    // Interactive 3D tilt + spotlight follow
+                    a.addEventListener("pointermove", function (e) {
+                        if (reduce) return;
+                        var r = a.getBoundingClientRect();
+                        var px = (e.clientX - r.left) / r.width;
+                        var py = (e.clientY - r.top) / r.height;
+                        a.style.setProperty("--mx", (e.clientX - r.left) + "px");
+                        a.style.setProperty("--my", (e.clientY - r.top) + "px");
+                        a.style.setProperty("--ry", ((px - 0.5) * 8).toFixed(2) + "deg");
+                        a.style.setProperty("--rx", ((0.5 - py) * 7).toFixed(2) + "deg");
+                    });
+                    a.addEventListener("pointerleave", function () {
+                        a.style.setProperty("--rx", "0deg");
+                        a.style.setProperty("--ry", "0deg");
+                    });
+
+                    if (l.copy) {
+                        a.addEventListener("click", function (e) {
+                            e.preventDefault();
+                            var sub = a.querySelector(".spot-sub"), cta = a.querySelector(".spot-cta span");
+                            function done(ok) {
+                                sub.textContent = ok ? "Copied: " + l.copy : "Username: " + l.copy;
+                                cta.textContent = ok ? "Copied" : "Shown";
+                                clearTimeout(a._ct);
+                                a._ct = setTimeout(function () {
+                                    sub.textContent = subText;
+                                    cta.textContent = "Copy";
+                                }, 1800);
+                            }
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(l.copy).then(function () { done(true); }, function () { done(false); });
+                            } else {
+                                done(false);
+                            }
+                        });
+                    }
+
+                    return a;
+                }
+
+                function clearTimer() {
+                    if (timer) { clearTimeout(timer); timer = 0; }
+                }
+
+                function scheduleNext(ms) {
+                    clearTimer();
+                    if (paused || hovering || reduce || !ready || !pcQuery.matches || document.hidden) return;
+                    remaining = ms != null ? ms : CYCLE_MS;
+                    stepStart = performance.now();
+                    timer = setTimeout(function () {
+                        showAt((cur + 1) % CONFIG.links.length, 1);
+                    }, remaining);
+                }
+
+                function showAt(idx, dir) {
+                    idx = (idx + CONFIG.links.length) % CONFIG.links.length;
+                    var link = CONFIG.links[idx];
+                    var accent = "var(--accent-" + (link.color || 5) + ")";
+                    showcase.style.setProperty("--c", accent);
+                    if (countEl) countEl.textContent = pad2(idx + 1) + " / " + pad2(CONFIG.links.length);
+
+                    pills.forEach(function (p, i) {
+                        var active = i === idx;
+                        p.classList.toggle("is-active", active);
+                        p.setAttribute("aria-selected", active ? "true" : "false");
+                    });
+
+                    var prev = deck.querySelector(".spot-card:not(.is-leaving)");
+                    if (prev) {
+                        prev.style.setProperty("--dir", dir >= 0 ? 1 : -1);
+                        prev.classList.remove("is-entering");
+                        prev.classList.add("is-leaving");
+                        setTimeout(function () { if (prev.parentNode) prev.remove(); }, 460);
+                    }
+
+                    var nextCard = buildCard(link, dir);
+                    deck.appendChild(nextCard);
+                    setTimeout(function () { nextCard.classList.remove("is-entering"); }, 600);
+
+                    cur = idx;
+                    remaining = CYCLE_MS;
+                    scheduleNext(CYCLE_MS);
+                }
+
+                function syncToggleUi() {
+                    showcase.classList.toggle("is-paused", paused);
+                    toggleBtn.innerHTML = paused ? PLAY_SVG : PAUSE_SVG;
+                    toggleBtn.setAttribute("aria-label", paused ? "Play cycling" : "Pause cycling");
+                }
+
+                // Build bottom dock pills
+                CONFIG.links.forEach(function (l, i) {
+                    var btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "dock-pill";
+                    btn.setAttribute("role", "tab");
+                    btn.setAttribute("aria-label", "Preview " + l.name);
+                    btn.style.setProperty("--c", "var(--accent-" + (l.color || 5) + ")");
+                    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[l.icon] || "") + '</svg>';
+                    btn.addEventListener("click", function () {
+                        if (i !== cur) showAt(i, i > cur ? 1 : -1);
+                    });
+                    dock.appendChild(btn);
+                    pills.push(btn);
+                });
+
+                // Hovering a link in the left card previews it in the right spotlight card
+                var leftLinks = list.querySelectorAll(".link");
+                leftLinks.forEach(function (el, i) {
+                    el.addEventListener("pointerenter", function () {
+                        if (!pcQuery.matches || !ready) return;
+                        hovering = true;
+                        showcase.classList.add("is-hover");
+                        clearTimer();
+                        if (i !== cur) showAt(i, i > cur ? 1 : -1);
+                    });
+                    el.addEventListener("pointerleave", function () {
+                        hovering = false;
+                        showcase.classList.remove("is-hover");
+                        scheduleNext(CYCLE_MS);
+                    });
+                });
+
+                showcase.addEventListener("pointerenter", function () {
+                    if (hovering) return;
+                    hovering = true;
+                    showcase.classList.add("is-hover");
+                    if (timer) {
+                        remaining = Math.max(300, remaining - (performance.now() - stepStart));
+                        clearTimer();
+                    }
+                });
+                showcase.addEventListener("pointerleave", function () {
+                    hovering = false;
+                    showcase.classList.remove("is-hover");
+                    scheduleNext(remaining);
+                });
+
+                prevBtn.addEventListener("click", function () { showAt(cur - 1, -1); });
+                nextBtn.addEventListener("click", function () { showAt(cur + 1, 1); });
+                toggleBtn.addEventListener("click", function () {
+                    paused = !paused;
+                    syncToggleUi();
+                    if (paused) {
+                        if (timer) {
+                            remaining = Math.max(300, remaining - (performance.now() - stepStart));
+                            clearTimer();
+                        }
+                    } else {
+                        scheduleNext(remaining);
+                    }
+                });
+
+                document.addEventListener("visibilitychange", function () {
+                    if (document.hidden) clearTimer();
+                    else scheduleNext(remaining);
+                });
+                if (pcQuery.addEventListener) pcQuery.addEventListener("change", function () { scheduleNext(CYCLE_MS); });
+                else if (pcQuery.addListener) pcQuery.addListener(function () { scheduleNext(CYCLE_MS); });
+
+                syncToggleUi();
+                showAt(0, 1);
+
+                window._startShowcaseCycle = function () {
+                    ready = true;
+                    // Restart fresh cycle bar right as the card lands
+                    var bar = deck.querySelector(".spot-card:not(.is-leaving) .spot-bar");
+                    if (bar && !reduce) {
+                        bar.style.animation = "none";
+                        bar.offsetWidth;
+                        bar.style.animation = "";
+                    }
+                    scheduleNext(CYCLE_MS);
+                };
+            })();
+
             var minWait = wait(reduce ? 200 : CONFIG.splash.minMs);
             var maxWait = wait(7000);
             var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
             var loaded = Promise.all([pfpP, banP, fonts]);
             Promise.all([minWait, Promise.race([loaded, maxWait])]).then(function () {
                 document.body.classList.add("ready");
+                if (window._startShowcaseCycle) window._startShowcaseCycle();
                 setTimeout(function () { if (splashEl) splashEl.remove(); }, 1500);
             });
         })();
