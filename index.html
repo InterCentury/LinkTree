@@ -386,6 +386,21 @@
             animation: cardIn .92s var(--ease) backwards
         }
 
+        @media (hover:hover) and (pointer:fine) {
+            .card {
+                cursor: grab
+            }
+        }
+
+        .card.is-dragging,
+        .card.is-dragging * {
+            cursor: grabbing !important
+        }
+
+        .card a {
+            -webkit-user-drag: none
+        }
+
         @media (max-width:420px) {
             .card {
                 max-height: calc(100vh - 44px);
@@ -1640,6 +1655,7 @@
 
                 var a = document.createElement("a");
                 a.className = "link";
+                a.draggable = false;
                 a.dataset.idx = idx;
                 var subText = l.label || (l.url ? shortUrl(l.url) : "");
                 if (l.copy) {
@@ -1777,11 +1793,13 @@
             }, { passive: true });
 
             list.addEventListener("wheel", function (e) {
+                stopInertia();
                 handleUnifiedDelta(e.deltaY, function () { e.preventDefault(); }, true);
             }, { passive: false });
 
             var listTouchY = null;
             list.addEventListener("touchstart", function (e) {
+                stopInertia();
                 pauseManualScroll();
                 if (e.touches && e.touches.length === 1) listTouchY = e.touches[0].clientY;
             }, { passive: true });
@@ -1796,27 +1814,114 @@
             list.addEventListener("touchend", function () { listTouchY = null; }, { passive: true });
             list.addEventListener("touchcancel", function () { listTouchY = null; }, { passive: true });
 
-            var topTouchY = null;
+            var inertiaVel = 0, inertiaRaf = 0, inertiaLastT = 0;
+            function stopInertia() {
+                inertiaVel = 0;
+                if (inertiaRaf) { cancelAnimationFrame(inertiaRaf); inertiaRaf = 0; }
+            }
+            function stepInertia(now) {
+                if (!inertiaLastT) { inertiaLastT = now; inertiaRaf = requestAnimationFrame(stepInertia); return; }
+                var dt = Math.min(0.05, (now - inertiaLastT) / 1000);
+                inertiaLastT = now;
+                if (Math.abs(inertiaVel) < 12) { stopInertia(); return; }
+                var dy = inertiaVel * dt;
+                inertiaVel *= Math.pow(0.035, dt);
+                handleUnifiedDelta(dy, null, false);
+                inertiaRaf = requestAnimationFrame(stepInertia);
+            }
+            function startInertia(velPxPerSec) {
+                if (reduce || Math.abs(velPxPerSec) < 40) return;
+                stopInertia();
+                inertiaVel = Math.max(-2400, Math.min(2400, velPxPerSec));
+                inertiaLastT = 0;
+                inertiaRaf = requestAnimationFrame(stepInertia);
+            }
+
+            var topTouchY = null, topTouchT = 0, topTouchVel = 0;
             [headEl, bannerEl].forEach(function (el) {
                 if (!el) return;
                 el.addEventListener("wheel", function (e) {
                     if (!e.deltaY) return;
+                    stopInertia();
                     handleUnifiedDelta(e.deltaY, function () { e.preventDefault(); }, false);
                 }, { passive: false });
                 el.addEventListener("touchstart", function (e) {
-                    if (e.touches && e.touches.length === 1) topTouchY = e.touches[0].clientY;
+                    stopInertia();
+                    if (e.touches && e.touches.length === 1) {
+                        topTouchY = e.touches[0].clientY;
+                        topTouchT = performance.now();
+                        topTouchVel = 0;
+                    }
                 }, { passive: true });
                 el.addEventListener("touchmove", function (e) {
                     if (topTouchY === null || !e.touches || e.touches.length !== 1) return;
+                    var now = performance.now();
                     var cy = e.touches[0].clientY;
                     var dy = topTouchY - cy;
                     if (Math.abs(dy) < 2) return;
+                    var dt = Math.max(0.004, (now - topTouchT) / 1000);
+                    topTouchVel = topTouchVel * 0.5 + (dy / dt) * 0.5;
                     topTouchY = cy;
+                    topTouchT = now;
                     handleUnifiedDelta(dy, function () { e.preventDefault(); }, false);
                 }, { passive: false });
-                el.addEventListener("touchend", function () { topTouchY = null; }, { passive: true });
-                el.addEventListener("touchcancel", function () { topTouchY = null; }, { passive: true });
+                function endTopTouch() {
+                    if (topTouchY !== null && performance.now() - topTouchT < 90) startInertia(topTouchVel);
+                    topTouchY = null;
+                }
+                el.addEventListener("touchend", endTopTouch, { passive: true });
+                el.addEventListener("touchcancel", endTopTouch, { passive: true });
             });
+
+            // Mouse click-and-drag scrolling across the whole profile card (with inertia)
+            var cardEl = document.querySelector(".card");
+            var drag = { active: false, moved: false, startY: 0, lastY: 0, lastT: 0, vel: 0, suppressClick: false };
+            if (cardEl) {
+                cardEl.addEventListener("pointerdown", function (e) {
+                    if (e.pointerType !== "mouse" || e.button !== 0) return;
+                    if (e.target && e.target.closest && e.target.closest("button")) return;
+                    stopInertia();
+                    drag.active = true;
+                    drag.moved = false;
+                    drag.startY = drag.lastY = e.clientY;
+                    drag.lastT = performance.now();
+                    drag.vel = 0;
+                });
+                window.addEventListener("pointermove", function (e) {
+                    if (!drag.active) return;
+                    var now = performance.now();
+                    var dy = drag.lastY - e.clientY;
+                    if (!drag.moved && Math.abs(e.clientY - drag.startY) >= 6) {
+                        drag.moved = true;
+                        cardEl.classList.add("is-dragging");
+                    }
+                    if (drag.moved && Math.abs(dy) >= 0.5) {
+                        var dt = Math.max(0.004, (now - drag.lastT) / 1000);
+                        drag.vel = drag.vel * 0.55 + (dy / dt) * 0.45;
+                        handleUnifiedDelta(dy, null, false);
+                    }
+                    drag.lastY = e.clientY;
+                    drag.lastT = now;
+                }, { passive: true });
+                function endMouseDrag() {
+                    if (!drag.active) return;
+                    drag.active = false;
+                    cardEl.classList.remove("is-dragging");
+                    if (drag.moved) {
+                        drag.suppressClick = true;
+                        setTimeout(function () { drag.suppressClick = false; }, 60);
+                        if (performance.now() - drag.lastT < 90) startInertia(drag.vel);
+                    }
+                }
+                window.addEventListener("pointerup", endMouseDrag);
+                window.addEventListener("pointercancel", endMouseDrag);
+                cardEl.addEventListener("click", function (e) {
+                    if (drag.suppressClick) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }
+                }, true);
+            }
 
             [list, linksNav].forEach(function (el) {
                 el.addEventListener("pointerenter", function () {
