@@ -650,7 +650,10 @@
             margin-top: 16px;
             font-size: 14.5px;
             line-height: 1.6;
-            color: var(--text-soft)
+            color: var(--text-soft);
+            overflow: hidden;
+            transform-origin: top center;
+            will-change: height, opacity, transform
         }
 
         .bio strong {
@@ -672,12 +675,12 @@
    LINKS
    ============================================================ */
         .links {
+            position: relative;
             list-style: none;
             flex: 1 1 auto;
             min-height: 140px;
             overflow-y: auto;
             overscroll-behavior: contain;
-            scroll-behavior: smooth;
             padding: 8px 16px 14px;
             margin-top: 14px;
             display: flex;
@@ -707,14 +710,7 @@
         }
 
         .links li {
-            flex: none;
-            transition: opacity .42s var(--ease), transform .42s var(--ease), filter .42s var(--ease)
-        }
-
-        .links li.is-hid {
-            opacity: .08;
-            transform: translateY(6px) scale(.96);
-            filter: blur(3px)
+            flex: none
         }
 
         .links-nav {
@@ -1446,10 +1442,114 @@
 
             // Links: scrollable inside card, adjusting cleanly to screen height while buttons smoothly appear/disappear
             var list = $("links"), linksNav = $("linksNav");
+            var bioWrap = document.querySelector(".bio");
+            var headEl = document.querySelector(".head");
+            var bannerEl = $("banner");
             var reduce = window.matchMedia("(prefers-reduced-motion:reduce)").matches;
-            var linkTimer = 0, manualPauseTimer = 0;
-            var linkHovering = false, manualScrolling = false, pageReady = false, linkDots = [];
+            var linkTimer = 0, manualPauseTimer = 0, autoScrollTimer = 0;
+            var linkHovering = false, manualScrolling = false, autoScrollFlag = false;
+            var pageReady = false, linkEffectsReady = false, linkDots = [];
             var LINK_STEP_MS = 2800;
+
+            var bioFullH = bioWrap ? Math.max(40, bioWrap.scrollHeight) : 90;
+            var bioTarget = 0, bioVisual = 0, bioRaf = 0, bioLastT = 0, visRaf = 0;
+
+            function measureBio() {
+                if (!bioWrap || bioVisual > 0.01) return;
+                var prevH = bioWrap.style.height;
+                bioWrap.style.height = "";
+                bioFullH = Math.max(40, bioWrap.scrollHeight);
+                bioWrap.style.height = prevH;
+            }
+
+            function applyBioVisual(p) {
+                if (!bioWrap) return;
+                if (p <= 0.001) {
+                    bioWrap.style.height = "";
+                    bioWrap.style.marginTop = "";
+                    bioWrap.style.opacity = "";
+                    bioWrap.style.transform = "";
+                    bioWrap.style.pointerEvents = "";
+                    return;
+                }
+                var h = Math.max(0, (1 - p) * bioFullH);
+                var op = Math.max(0, 1 - p * 1.45);
+                bioWrap.style.height = h.toFixed(2) + "px";
+                bioWrap.style.marginTop = ((1 - p) * 16).toFixed(2) + "px";
+                bioWrap.style.opacity = op.toFixed(3);
+                bioWrap.style.transform = "translateY(" + (-p * 12).toFixed(2) + "px) scale(" + (1 - p * 0.035).toFixed(4) + ")";
+                bioWrap.style.pointerEvents = p > 0.7 ? "none" : "";
+            }
+
+            function stepBioAnim(now) {
+                var dt = bioLastT ? Math.min(0.05, (now - bioLastT) / 1000) : 0.016;
+                bioLastT = now;
+                var diff = bioTarget - bioVisual;
+                if (reduce || Math.abs(diff) <= 0.002) {
+                    bioVisual = bioTarget;
+                    applyBioVisual(bioVisual);
+                    bioRaf = 0;
+                    bioLastT = 0;
+                    renderLinkNav();
+                    scheduleLinkVis();
+                    return;
+                }
+                bioVisual += diff * Math.min(1, dt * 13);
+                applyBioVisual(bioVisual);
+                scheduleLinkVis();
+                bioRaf = requestAnimationFrame(stepBioAnim);
+            }
+
+            function setBioTarget(val) {
+                var next = Math.max(0, Math.min(1, val));
+                if (Math.abs(next - bioTarget) < 0.001 && Math.abs(next - bioVisual) < 0.002) return;
+                bioTarget = next;
+                if (reduce) {
+                    bioVisual = bioTarget;
+                    applyBioVisual(bioVisual);
+                    renderLinkNav();
+                    return;
+                }
+                if (!bioRaf) {
+                    bioLastT = 0;
+                    bioRaf = requestAnimationFrame(stepBioAnim);
+                }
+            }
+
+            function updateLinkVisibility() {
+                visRaf = 0;
+                if (reduce || !linkEffectsReady) return;
+                var top = list.scrollTop, viewH = list.clientHeight;
+                if (viewH <= 0) return;
+                var items = list.children;
+                for (var i = 0; i < items.length; i++) {
+                    var li = items[i];
+                    var y1 = li.offsetTop - top;
+                    var y2 = y1 + li.offsetHeight;
+                    var vis = Math.max(0, Math.min(y2, viewH) - Math.max(y1, 0)) / Math.max(1, li.offsetHeight);
+                    if (vis >= 0.96) {
+                        if (li._faded) {
+                            li._faded = false;
+                            li.style.opacity = "";
+                            li.style.transform = "";
+                            li.style.filter = "";
+                        }
+                    } else {
+                        li._faded = true;
+                        var easeVis = vis * vis * (3 - 2 * vis);
+                        li.style.opacity = (0.06 + 0.94 * easeVis).toFixed(3);
+                        var dir = (y1 + li.offsetHeight * 0.5 < viewH * 0.5) ? -1 : 1;
+                        li.style.transform = "translateY(" + ((1 - easeVis) * 8 * dir).toFixed(2) + "px) scale(" + (0.95 + 0.05 * easeVis).toFixed(4) + ")";
+                        li.style.filter = "blur(" + ((1 - easeVis) * 3).toFixed(2) + "px)";
+                    }
+                }
+            }
+
+            function scheduleLinkVis() {
+                if (!visRaf && linkEffectsReady && !reduce) {
+                    visRaf = requestAnimationFrame(updateLinkVisibility);
+                }
+            }
 
             function buildLinkItem(l, idx, delayMs) {
                 var li = document.createElement("li");
@@ -1489,16 +1589,6 @@
                 list.appendChild(buildLinkItem(l, i, Math.round((700 + i * 65) / 1.2)));
             });
 
-            // Smooth appear/disappear as buttons enter & leave the scrollable card viewport
-            if ("IntersectionObserver" in window && !reduce) {
-                var io = new IntersectionObserver(function (entries) {
-                    entries.forEach(function (entry) {
-                        entry.target.classList.toggle("is-hid", entry.intersectionRatio < 0.35);
-                    });
-                }, { root: list, threshold: [0, 0.35, 0.7] });
-                list.querySelectorAll("li").forEach(function (li) { io.observe(li); });
-            }
-
             function getMaxScroll() {
                 return Math.max(0, list.scrollHeight - list.clientHeight);
             }
@@ -1519,6 +1609,7 @@
                         dot.addEventListener("click", function () {
                             pauseManualScroll();
                             var target = pageIdx === pages - 1 ? getMaxScroll() : (getMaxScroll() * pageIdx) / (pages - 1);
+                            setBioTarget(target > 6 ? 1 : 0);
                             list.scrollTo({ top: target, behavior: reduce ? "auto" : "smooth" });
                         });
                         linksNav.appendChild(dot);
@@ -1543,6 +1634,10 @@
                     var maxScroll = getMaxScroll();
                     if (maxScroll <= 8) return;
                     var nextTop = list.scrollTop >= maxScroll - 6 ? 0 : Math.min(maxScroll, list.scrollTop + 76);
+                    autoScrollFlag = true;
+                    if (autoScrollTimer) clearTimeout(autoScrollTimer);
+                    autoScrollTimer = setTimeout(function () { autoScrollFlag = false; }, 650);
+                    if (nextTop === 0) setBioTarget(0);
                     list.scrollTo({ top: nextTop, behavior: "smooth" });
                     scheduleLinkCycle();
                 }, LINK_STEP_MS);
@@ -1550,6 +1645,7 @@
 
             function pauseManualScroll() {
                 manualScrolling = true;
+                autoScrollFlag = false;
                 if (linkTimer) { clearTimeout(linkTimer); linkTimer = 0; }
                 if (manualPauseTimer) clearTimeout(manualPauseTimer);
                 manualPauseTimer = setTimeout(function () {
@@ -1558,9 +1654,87 @@
                 }, 4000);
             }
 
-            list.addEventListener("scroll", syncLinkDots, { passive: true });
-            list.addEventListener("wheel", pauseManualScroll, { passive: true });
-            list.addEventListener("touchstart", pauseManualScroll, { passive: true });
+            function handleUnifiedDelta(dy, prevent, isDirectList) {
+                if (!dy) return;
+                pauseManualScroll();
+                if (dy > 0) {
+                    if (bioTarget < 1 && getMaxScroll() > 0) {
+                        if (prevent) prevent();
+                        var prevBioPx = bioTarget * bioFullH;
+                        var nextBioPx = Math.min(bioFullH, prevBioPx + dy);
+                        setBioTarget(nextBioPx / bioFullH);
+                        var leftover = dy - (nextBioPx - prevBioPx);
+                        if (leftover > 0) list.scrollTop = Math.min(getMaxScroll(), list.scrollTop + leftover);
+                    } else if (!isDirectList) {
+                        if (prevent) prevent();
+                        list.scrollTop = Math.min(getMaxScroll(), list.scrollTop + dy);
+                    }
+                } else {
+                    if (list.scrollTop > 1) {
+                        if (!isDirectList) {
+                            if (prevent) prevent();
+                            list.scrollTop = Math.max(0, list.scrollTop + dy);
+                        }
+                    } else if (bioTarget > 0) {
+                        if (prevent) prevent();
+                        setBioTarget(bioTarget + dy / bioFullH);
+                    } else if (!isDirectList) {
+                        if (prevent) prevent();
+                    }
+                }
+            }
+
+            list.addEventListener("scroll", function () {
+                syncLinkDots();
+                scheduleLinkVis();
+                if (!autoScrollFlag && manualScrolling) {
+                    if (list.scrollTop > 6 && bioTarget < 1) setBioTarget(1);
+                } else if (list.scrollTop <= 1 && bioTarget > 0 && !autoScrollFlag) {
+                    setBioTarget(0);
+                }
+            }, { passive: true });
+
+            list.addEventListener("wheel", function (e) {
+                handleUnifiedDelta(e.deltaY, function () { e.preventDefault(); }, true);
+            }, { passive: false });
+
+            var listTouchY = null;
+            list.addEventListener("touchstart", function (e) {
+                pauseManualScroll();
+                if (e.touches && e.touches.length === 1) listTouchY = e.touches[0].clientY;
+            }, { passive: true });
+            list.addEventListener("touchmove", function (e) {
+                if (listTouchY === null || !e.touches || e.touches.length !== 1) return;
+                var cy = e.touches[0].clientY;
+                var dy = listTouchY - cy;
+                if (Math.abs(dy) < 2) return;
+                listTouchY = cy;
+                handleUnifiedDelta(dy, function () { e.preventDefault(); }, true);
+            }, { passive: false });
+            list.addEventListener("touchend", function () { listTouchY = null; }, { passive: true });
+            list.addEventListener("touchcancel", function () { listTouchY = null; }, { passive: true });
+
+            var topTouchY = null;
+            [headEl, bannerEl].forEach(function (el) {
+                if (!el) return;
+                el.addEventListener("wheel", function (e) {
+                    if (!e.deltaY) return;
+                    handleUnifiedDelta(e.deltaY, function () { e.preventDefault(); }, false);
+                }, { passive: false });
+                el.addEventListener("touchstart", function (e) {
+                    if (e.touches && e.touches.length === 1) topTouchY = e.touches[0].clientY;
+                }, { passive: true });
+                el.addEventListener("touchmove", function (e) {
+                    if (topTouchY === null || !e.touches || e.touches.length !== 1) return;
+                    var cy = e.touches[0].clientY;
+                    var dy = topTouchY - cy;
+                    if (Math.abs(dy) < 2) return;
+                    topTouchY = cy;
+                    handleUnifiedDelta(dy, function () { e.preventDefault(); }, false);
+                }, { passive: false });
+                el.addEventListener("touchend", function () { topTouchY = null; }, { passive: true });
+                el.addEventListener("touchcancel", function () { topTouchY = null; }, { passive: true });
+            });
 
             [list, linksNav].forEach(function (el) {
                 el.addEventListener("pointerenter", function () {
@@ -1574,7 +1748,9 @@
             });
 
             window.addEventListener("resize", function () {
+                measureBio();
                 renderLinkNav();
+                scheduleLinkVis();
                 scheduleLinkCycle();
             }, { passive: true });
 
@@ -2167,8 +2343,14 @@
             var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
             var loaded = Promise.all([pfpP, banP, fonts]);
             Promise.all([minWait, Promise.race([loaded, maxWait])]).then(function () {
+                measureBio();
+                renderLinkNav();
                 document.body.classList.add("ready");
                 pageReady = true;
+                setTimeout(function () {
+                    linkEffectsReady = true;
+                    updateLinkVisibility();
+                }, reduce ? 100 : 1400);
                 scheduleLinkCycle();
                 if (window._startShowcaseCycle) window._startShowcaseCycle();
                 setTimeout(function () { if (splashEl) splashEl.remove(); }, 1500);
