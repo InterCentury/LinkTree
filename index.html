@@ -84,7 +84,9 @@
 
         html,
         body {
-            min-height: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
             -webkit-user-select: none;
             user-select: none
         }
@@ -98,8 +100,15 @@
             color: var(--text);
             font-family: var(--font);
             -webkit-font-smoothing: antialiased;
-            overflow-x: hidden;
-            overflow-x: clip;
+        }
+
+        @media (max-height: 620px) {
+            html,
+            body {
+                height: auto;
+                min-height: 100dvh;
+                overflow-y: auto
+            }
         }
 
         @media (prefers-reduced-motion:reduce) {
@@ -338,25 +347,50 @@
         main {
             position: relative;
             z-index: 1;
-            min-height: 100vh;
-            min-height: 100dvh;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
             display: flex;
             justify-content: center;
             align-items: flex-start;
-            padding: 48px 16px 40px
+            padding: 48px 16px 24px
+        }
+
+        @media (max-height: 620px) {
+            main {
+                height: auto;
+                min-height: 100dvh;
+                overflow: visible
+            }
         }
 
         .card {
             width: 100%;
             max-width: var(--card-width);
+            max-height: calc(100vh - 72px);
+            max-height: calc(100dvh - 72px);
+            display: flex;
+            flex-direction: column;
             border-radius: var(--radius);
             overflow: hidden;
             background: rgba(12, 21, 43, .82);
-            border: 1px solid rgba(171, 175, 181, .16);
-            box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .75), 0 0 90px -34px color-mix(in srgb, var(--accent-1) 55%, transparent), 0 0 0 6px rgba(10, 17, 36, .35), inset 0 1px 0 rgba(255, 255, 255, .05);
+            border: 1px solid rgba(171, 175, 181, .36);
+            box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .75), 0 0 90px -34px color-mix(in srgb, var(--accent-1) 55%, transparent), 0 0 0 6px rgba(10, 17, 36, .42), inset 0 1px 0 rgba(255, 255, 255, .12);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             animation: cardIn .92s var(--ease) backwards
+        }
+
+        @media (max-width:420px) {
+            .card {
+                max-height: calc(100vh - 44px);
+                max-height: calc(100dvh - 44px)
+            }
+        }
+
+        .banner,
+        .head {
+            flex: none
         }
 
         @keyframes cardIn {
@@ -639,11 +673,80 @@
    ============================================================ */
         .links {
             list-style: none;
-            padding: 0 16px 20px;
-            margin-top: 22px;
+            flex: 1 1 auto;
+            min-height: 140px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scroll-behavior: smooth;
+            padding: 8px 16px 14px;
+            margin-top: 14px;
             display: flex;
             flex-direction: column;
-            gap: 10px
+            gap: 10px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(171, 175, 181, .28) transparent;
+            -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
+            mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%)
+        }
+
+        .links::-webkit-scrollbar {
+            width: 5px
+        }
+
+        .links::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        .links::-webkit-scrollbar-thumb {
+            background: rgba(171, 175, 181, .25);
+            border-radius: 999px
+        }
+
+        .links::-webkit-scrollbar-thumb:hover {
+            background: rgba(171, 175, 181, .45)
+        }
+
+        .links li {
+            flex: none;
+            transition: opacity .42s var(--ease), transform .42s var(--ease), filter .42s var(--ease)
+        }
+
+        .links li.is-hid {
+            opacity: .08;
+            transform: translateY(6px) scale(.96);
+            filter: blur(3px)
+        }
+
+        .links-nav {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 4px 16px 14px
+        }
+
+        .links-dot {
+            width: 7px;
+            height: 7px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: rgba(171, 175, 181, .28);
+            cursor: pointer;
+            transition: width .38s var(--ease), background .3s ease, box-shadow .35s ease
+        }
+
+        .links-dot:hover,
+        .links-dot:focus-visible {
+            background: rgba(255, 255, 255, .6);
+            outline: none
+        }
+
+        .links-dot.is-active {
+            width: 22px;
+            background: var(--accent-1);
+            box-shadow: 0 0 10px color-mix(in srgb, var(--accent-1) 65%, transparent)
         }
 
         .link {
@@ -794,8 +897,7 @@
             min-width: 0;
             max-width: 968px;
             margin: 0 auto;
-            position: sticky;
-            top: max(48px, calc(50dvh - 260px));
+            align-self: center;
             flex-direction: column;
             gap: 18px;
             animation: cardIn .95s var(--ease) backwards .14s;
@@ -1162,7 +1264,8 @@
                 justify-content: flex-start;
                 gap: clamp(32px, 5vw, 72px);
                 padding-left: 48px;
-                padding-right: 48px
+                padding-right: 48px;
+                padding-bottom: 24px
             }
 
             .card {
@@ -1243,6 +1346,7 @@
             </div>
 
             <ul class="links" id="links"></ul>
+            <div class="links-nav" id="linksNav" aria-label="Link pages"></div>
         </article>
 
         <aside class="showcase" id="showcase" aria-label="Featured link cards">
@@ -1340,18 +1444,23 @@
                 return u.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
             }
 
-            // Links
-            var list = $("links");
-            CONFIG.links.forEach(function (l, i) {
+            // Links: scrollable inside card, adjusting cleanly to screen height while buttons smoothly appear/disappear
+            var list = $("links"), linksNav = $("linksNav");
+            var reduce = window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+            var linkTimer = 0, manualPauseTimer = 0;
+            var linkHovering = false, manualScrolling = false, pageReady = false, linkDots = [];
+            var LINK_STEP_MS = 2800;
+
+            function buildLinkItem(l, idx, delayMs) {
                 var li = document.createElement("li");
                 li.className = "rise";
-                li.style.setProperty("--d", Math.round((700 + i * 65) / 1.2));
+                li.style.setProperty("--d", delayMs);
 
                 var a = document.createElement("a");
                 a.className = "link";
+                a.dataset.idx = idx;
                 var subText = l.label || (l.url ? shortUrl(l.url) : "");
                 if (l.copy) {
-                    // copy-to-clipboard item (no URL)
                     a.href = "#";
                     a.dataset.copy = l.copy;
                     a.dataset.label = subText;
@@ -1373,8 +1482,103 @@
                 a.querySelector(".sub").textContent = subText;
 
                 li.appendChild(a);
-                list.appendChild(li);
+                return li;
+            }
+
+            CONFIG.links.forEach(function (l, i) {
+                list.appendChild(buildLinkItem(l, i, Math.round((700 + i * 65) / 1.2)));
             });
+
+            // Smooth appear/disappear as buttons enter & leave the scrollable card viewport
+            if ("IntersectionObserver" in window && !reduce) {
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        entry.target.classList.toggle("is-hid", entry.intersectionRatio < 0.35);
+                    });
+                }, { root: list, threshold: [0, 0.35, 0.7] });
+                list.querySelectorAll("li").forEach(function (li) { io.observe(li); });
+            }
+
+            function getMaxScroll() {
+                return Math.max(0, list.scrollHeight - list.clientHeight);
+            }
+
+            function renderLinkNav() {
+                var maxScroll = getMaxScroll();
+                var pages = maxScroll > 8 ? Math.max(2, Math.ceil(list.scrollHeight / Math.max(1, list.clientHeight))) : 1;
+                linksNav.innerHTML = "";
+                linkDots = [];
+                linksNav.style.display = pages > 1 ? "flex" : "none";
+                if (pages <= 1) return;
+                for (var p = 0; p < pages; p++) {
+                    (function (pageIdx) {
+                        var dot = document.createElement("button");
+                        dot.type = "button";
+                        dot.className = "links-dot" + (pageIdx === 0 ? " is-active" : "");
+                        dot.setAttribute("aria-label", "Scroll to links section " + (pageIdx + 1));
+                        dot.addEventListener("click", function () {
+                            pauseManualScroll();
+                            var target = pageIdx === pages - 1 ? getMaxScroll() : (getMaxScroll() * pageIdx) / (pages - 1);
+                            list.scrollTo({ top: target, behavior: reduce ? "auto" : "smooth" });
+                        });
+                        linksNav.appendChild(dot);
+                        linkDots.push(dot);
+                    })(p);
+                }
+                syncLinkDots();
+            }
+
+            function syncLinkDots() {
+                if (!linkDots.length) return;
+                var maxScroll = getMaxScroll();
+                var ratio = maxScroll > 0 ? list.scrollTop / maxScroll : 0;
+                var active = Math.min(linkDots.length - 1, Math.round(ratio * (linkDots.length - 1)));
+                linkDots.forEach(function (d, i) { d.classList.toggle("is-active", i === active); });
+            }
+
+            function scheduleLinkCycle() {
+                if (linkTimer) { clearTimeout(linkTimer); linkTimer = 0; }
+                if (reduce || !pageReady || linkHovering || manualScrolling || document.hidden || getMaxScroll() <= 8) return;
+                linkTimer = setTimeout(function () {
+                    var maxScroll = getMaxScroll();
+                    if (maxScroll <= 8) return;
+                    var nextTop = list.scrollTop >= maxScroll - 6 ? 0 : Math.min(maxScroll, list.scrollTop + 76);
+                    list.scrollTo({ top: nextTop, behavior: "smooth" });
+                    scheduleLinkCycle();
+                }, LINK_STEP_MS);
+            }
+
+            function pauseManualScroll() {
+                manualScrolling = true;
+                if (linkTimer) { clearTimeout(linkTimer); linkTimer = 0; }
+                if (manualPauseTimer) clearTimeout(manualPauseTimer);
+                manualPauseTimer = setTimeout(function () {
+                    manualScrolling = false;
+                    scheduleLinkCycle();
+                }, 4000);
+            }
+
+            list.addEventListener("scroll", syncLinkDots, { passive: true });
+            list.addEventListener("wheel", pauseManualScroll, { passive: true });
+            list.addEventListener("touchstart", pauseManualScroll, { passive: true });
+
+            [list, linksNav].forEach(function (el) {
+                el.addEventListener("pointerenter", function () {
+                    linkHovering = true;
+                    if (linkTimer) { clearTimeout(linkTimer); linkTimer = 0; }
+                });
+                el.addEventListener("pointerleave", function () {
+                    linkHovering = false;
+                    scheduleLinkCycle();
+                });
+            });
+
+            window.addEventListener("resize", function () {
+                renderLinkNav();
+                scheduleLinkCycle();
+            }, { passive: true });
+
+            renderLinkNav();
 
             // Cursor spotlight on link cards
             list.addEventListener("pointermove", function (e) {
@@ -1449,7 +1653,6 @@
             });
 
             // Launch: wait for fonts + images (with a cap), keep splash a minimum time
-            var reduce = window.matchMedia("(prefers-reduced-motion:reduce)").matches;
             var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
             var splashEl = $("splash");
 
@@ -1883,21 +2086,22 @@
                     pills.push(btn);
                 });
 
-                // Hovering a link in the left card previews it in the right spotlight card
-                var leftLinks = list.querySelectorAll(".link");
-                leftLinks.forEach(function (el, i) {
-                    el.addEventListener("pointerenter", function () {
-                        if (!pcQuery.matches || !ready) return;
-                        hovering = true;
-                        showcase.classList.add("is-hover");
-                        clearTimer();
-                        if (i !== cur) showAt(i, i > cur ? 1 : -1);
-                    });
-                    el.addEventListener("pointerleave", function () {
-                        hovering = false;
-                        showcase.classList.remove("is-hover");
-                        scheduleNext(CYCLE_MS);
-                    });
+                // Hovering a visible link in the left card previews it in the right spotlight card
+                list.addEventListener("pointerover", function (e) {
+                    var el = e.target.closest(".link[data-idx]");
+                    if (!el || !pcQuery.matches || !ready) return;
+                    if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+                    var idx = parseInt(el.dataset.idx, 10);
+                    hovering = true;
+                    showcase.classList.add("is-hover");
+                    clearTimer();
+                    if (!isNaN(idx) && idx !== cur) showAt(idx, idx > cur ? 1 : -1);
+                });
+                list.addEventListener("pointerleave", function () {
+                    if (!pcQuery.matches || !ready) return;
+                    hovering = false;
+                    showcase.classList.remove("is-hover");
+                    scheduleNext(CYCLE_MS);
                 });
 
                 showcase.addEventListener("pointerenter", function () {
@@ -1931,8 +2135,13 @@
                 });
 
                 document.addEventListener("visibilitychange", function () {
-                    if (document.hidden) clearTimer();
-                    else scheduleNext(remaining);
+                    if (document.hidden) {
+                        clearTimer();
+                        if (linkTimer) { clearTimeout(linkTimer); linkTimer = 0; }
+                    } else {
+                        scheduleNext(remaining);
+                        scheduleLinkCycle();
+                    }
                 });
                 if (pcQuery.addEventListener) pcQuery.addEventListener("change", function () { scheduleNext(CYCLE_MS); });
                 else if (pcQuery.addListener) pcQuery.addListener(function () { scheduleNext(CYCLE_MS); });
@@ -1959,6 +2168,8 @@
             var loaded = Promise.all([pfpP, banP, fonts]);
             Promise.all([minWait, Promise.race([loaded, maxWait])]).then(function () {
                 document.body.classList.add("ready");
+                pageReady = true;
+                scheduleLinkCycle();
                 if (window._startShowcaseCycle) window._startShowcaseCycle();
                 setTimeout(function () { if (splashEl) splashEl.remove(); }, 1500);
             });
