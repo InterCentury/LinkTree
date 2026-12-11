@@ -18,10 +18,11 @@
   QUICK GUIDE
   1. Colors      -> edit the variables in ":root" below.
   2. Links/Text  -> edit the CONFIG object in the <script> at the bottom.
-  3. Images      -> drop files into  src/assets/images/
+  3. Images      -> drop files into  image/  (or  src/assets/images/)
                     Searched in image/ first, then src/assets/images/
-                    profile picture: pfp.(png|jpg|jpeg|webp|gif|svg)  (or avatar.*)
-                    banner:          banner.(png|jpg|jpeg|webp|gif|svg)
+                    Priority order: gif > png > jpg > jpeg (then webp, svg)
+                    profile picture: pfp.(gif|png|jpg|jpeg)  (or avatar.*)
+                    banner:          banner.(gif|png|jpg|jpeg)  (or background.*)
                     (folders/names can be changed in CONFIG.images)
                     If a file is missing, the page falls back to the
                     gradient banner and the initials avatar.
@@ -264,7 +265,7 @@
             content: "";
             position: absolute;
             inset: 0;
-                linear-gradient(180deg, rgba(10, 17, 36, .25), rgba(10, 17, 36, .6))
+            linear-gradient(180deg, rgba(10, 17, 36, .25), rgba(10, 17, 36, .6))
         }
 
         .orb {
@@ -772,7 +773,7 @@
     <main>
         <article class="card">
             <div class="banner" id="banner" aria-hidden="true">
-                <img class="banner-img" id="bannerImg" src="image/banner.png" alt="">
+                <img class="banner-img" id="bannerImg" alt="">
                 <div class="rays"></div>
                 <div class="blob b1"></div>
                 <div class="blob b2"></div>
@@ -782,7 +783,7 @@
                 <div class="avatar">
                     <div class="pic" id="pic" role="img" aria-label="Profile picture">
                         <span id="initials">IB</span>
-                        <img id="picImg" src="image/pfp.png" alt="">
+                        <img id="picImg" alt="">
                     </div>
                     <div class="status" title="Idle"><i><svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M20.5 14.2A9 9 0 0 1 9.8 3.5a9 9 0 1 0 10.7 10.7z" />
@@ -806,10 +807,10 @@
                         <rect x="3" y="4" width="18" height="12" rx="2" />
                         <path d="M8 20h8M12 16v4" />
                     </svg>
-                        <svg viewBox="0 0 24 24" stroke="#7E9CD6">
-                            <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />
-                        </svg>
-                        <em>+1</em>
+                    <svg viewBox="0 0 24 24" stroke="#7E9CD6">
+                        <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />
+                    </svg>
+                    <em>+1</em>
                 </div>
 
                 <div class="bio rise" style="--d:500">
@@ -833,15 +834,13 @@
             bio: "High school student who spends his free time coding and building GitHub projects. Always shipping something small and learning something new.",
 
             // Image auto-detection: put files in this folder, named like below.
-            // Extensions are tried in order until one loads.
+            // Extensions are tried in priority order (gif > png > jpg > jpeg) until one loads.
             // Folders are searched in order; for each folder every name + extension is tried.
             images: {
-                pfpSrc: "image/pfp.png",
-                bannerSrc: "image/banner.png",
                 folders: ["image/", "src/assets/images/"],
                 pfp: ["pfp", "avatar"],
                 banner: ["banner", "background"],
-                extensions: ["png", "jpg", "jpeg", "webp", "gif", "svg"]
+                extensions: ["gif", "png", "jpg", "jpeg", "webp", "svg"]
             },
 
             // Launch animation: how long (ms) the blur intro plays at minimum
@@ -974,14 +973,13 @@
                 });
             }
 
-            // Image auto-detection: try every folder / name / extension until one loads
-            function findImage(names, skipSrc) {
+            // Image auto-detection: try every folder / name / extension in priority order (gif > png > jpg > jpeg)
+            function findImage(names) {
                 var cfg = CONFIG.images, tries = [];
                 cfg.folders.forEach(function (f) {
                     names.forEach(function (n) {
                         cfg.extensions.forEach(function (x) {
-                            var p = f + n + "." + x;
-                            if (p !== skipSrc) tries.push(p);
+                            tries.push(f + n + "." + x);
                         });
                     });
                 });
@@ -991,42 +989,22 @@
                         if (i >= tries.length) return resolve(null);
                         var src = tries[i++];
                         var im = new Image();
-                        im.onload = function () { resolve(src); };
+                        im.onload = function () {
+                            if (im.naturalWidth > 0 || /\.svg$/i.test(src)) resolve(src);
+                            else next();
+                        };
                         im.onerror = next;
                         im.src = src;
                     })();
                 });
             }
 
-            function loadTargetImage(imgEl, wrapEl, primarySrc, fallbackNames) {
-                return new Promise(function (resolve) {
-                    function show(src) {
-                        if (src && imgEl.getAttribute("src") !== src) imgEl.src = src;
-                        wrapEl.classList.add("has-img");
-                        resolve(src || imgEl.src);
-                    }
-                    function fallback() {
-                        imgEl.removeAttribute("src");
-                        findImage(fallbackNames, primarySrc).then(function (src) {
-                            if (src) show(src);
-                            else resolve(null);
-                        });
-                    }
-                    if (primarySrc && imgEl.getAttribute("src") !== primarySrc) {
-                        imgEl.src = primarySrc;
-                    }
-                    if (imgEl.complete) {
-                        if (imgEl.naturalWidth > 0) show(primarySrc);
-                        else fallback();
-                        return;
-                    }
-                    imgEl.addEventListener("load", function () { show(primarySrc); }, { once: true });
-                    imgEl.addEventListener("error", fallback, { once: true });
-                });
-            }
-
-            var pfpP = loadTargetImage($("picImg"), $("pic"), CONFIG.images.pfpSrc, CONFIG.images.pfp);
-            var banP = loadTargetImage($("bannerImg"), $("banner"), CONFIG.images.bannerSrc, CONFIG.images.banner);
+            var pfpP = findImage(CONFIG.images.pfp).then(function (src) {
+                if (src) { $("picImg").src = src; $("pic").classList.add("has-img"); }
+            });
+            var banP = findImage(CONFIG.images.banner).then(function (src) {
+                if (src) { $("bannerImg").src = src; $("banner").classList.add("has-img"); }
+            });
 
             // Launch: wait for fonts + images (with a cap), keep splash a minimum time
             var reduce = window.matchMedia("(prefers-reduced-motion:reduce)").matches;
