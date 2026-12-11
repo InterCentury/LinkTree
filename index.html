@@ -730,6 +730,7 @@
         }
 
         .links li {
+            position: relative;
             flex: none
         }
 
@@ -775,7 +776,7 @@
             align-items: center;
             gap: 16px;
             width: 100%;
-            padding: 12px 16px 12px 12px;
+            padding: 12px 52px 12px 12px;
             border-radius: 16px;
             text-decoration: none;
             color: #EEF1F2;
@@ -797,14 +798,14 @@
             background: radial-gradient(260px circle at var(--mx) var(--my), color-mix(in srgb, var(--c) 30%, transparent), transparent 65%)
         }
 
-        .link:hover,
+        .links li:hover .link,
         .link:focus-visible {
             transform: translateY(-3px);
             border-color: color-mix(in srgb, var(--c) 60%, transparent);
             box-shadow: 0 18px 34px -14px rgba(0, 0, 0, .7), 0 0 26px -10px var(--c), inset 0 1px 0 rgba(255, 255, 255, .1);
         }
 
-        .link:hover::before,
+        .links li:hover .link::before,
         .link:focus-visible::before {
             opacity: 1
         }
@@ -872,11 +873,13 @@
         }
 
         .arrow {
-            flex: none;
-            width: 20px;
-            height: 20px;
+            position: absolute;
+            right: 17px;
+            top: 12px;
+            width: 16px;
+            height: 16px;
             color: var(--c);
-            opacity: .55;
+            opacity: .6;
             transition: transform .45s var(--ease), opacity .3s ease
         }
 
@@ -890,10 +893,56 @@
             stroke-linejoin: round
         }
 
-        .link:hover .arrow,
+        .links li:hover .arrow,
         .link:focus-visible .arrow {
-            transform: translateX(4px);
+            transform: translateX(3px);
             opacity: 1
+        }
+
+        .link-copy {
+            --c: var(--steel);
+            position: absolute;
+            right: 12px;
+            bottom: 9px;
+            z-index: 2;
+            width: 26px;
+            height: 24px;
+            padding: 0;
+            border-radius: 8px;
+            border: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
+            background: rgba(10, 17, 36, .72);
+            color: var(--text-dim);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            transition: transform .45s var(--ease), color .25s ease, border-color .25s ease, background .25s ease
+        }
+
+        .link-copy svg {
+            width: 13px;
+            height: 13px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round
+        }
+
+        .links li:hover .link-copy {
+            transform: translateY(-3px)
+        }
+
+        .link-copy:hover,
+        .link-copy:focus-visible {
+            color: var(--c);
+            border-color: color-mix(in srgb, var(--c) 65%, transparent);
+            background: rgba(15, 27, 56, .95);
+            outline: none
+        }
+
+        .link-copy.is-copied {
+            color: var(--accent-4);
+            border-color: color-mix(in srgb, var(--accent-4) 65%, transparent)
         }
 
         @media (max-width:420px) {
@@ -1153,6 +1202,14 @@
             text-overflow: ellipsis
         }
 
+        .spot-actions {
+            flex: none;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px
+        }
+
         .spot-cta {
             flex: none;
             display: inline-flex;
@@ -1160,11 +1217,14 @@
             gap: 8px;
             padding: 10px 20px;
             border-radius: 999px;
+            text-decoration: none;
+            font-family: inherit;
             font-size: clamp(13px, 1vw, 16px);
             font-weight: 700;
             color: var(--c);
             background: rgba(10, 17, 36, .6);
             border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
+            cursor: pointer;
             transition: transform .4s var(--ease), background .3s ease, color .3s ease
         }
 
@@ -1179,10 +1239,51 @@
         }
 
         .spot-card:hover .spot-cta,
-        .spot-card:focus-visible .spot-cta {
+        .spot-cta:focus-visible {
             transform: translateX(2px);
             background: var(--c);
-            color: var(--ic)
+            color: var(--ic);
+            outline: none
+        }
+
+        .spot-copy {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: clamp(11.5px, .88vw, 13.5px);
+            font-weight: 600;
+            color: var(--text-soft);
+            background: rgba(10, 17, 36, .52);
+            border: 1px solid rgba(171, 175, 181, .2);
+            cursor: pointer;
+            transition: transform .35s var(--ease), color .25s ease, border-color .25s ease, background .25s ease
+        }
+
+        .spot-copy svg {
+            width: 13px;
+            height: 13px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round
+        }
+
+        .spot-copy:hover,
+        .spot-copy:focus-visible {
+            transform: translateY(-1px);
+            color: #fff;
+            border-color: color-mix(in srgb, var(--c) 55%, transparent);
+            background: rgba(25, 41, 82, .78);
+            outline: none
+        }
+
+        .spot-copy.is-copied {
+            color: var(--accent-4);
+            border-color: color-mix(in srgb, var(--accent-4) 60%, transparent)
         }
 
         .spot-note {
@@ -1518,6 +1619,8 @@
             github: '<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>'
         };
         const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+        const COPY_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+        const CHECK_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>';
 
         /* ============================================================
            BUILD PAGE
@@ -1535,6 +1638,29 @@
             // Short display text: strip protocol, www and trailing slash
             function shortUrl(u) {
                 return u.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
+            }
+
+            function fallbackCopy(text) {
+                try {
+                    var ta = document.createElement("textarea");
+                    ta.value = text;
+                    ta.setAttribute("readonly", "");
+                    ta.style.cssText = "position:fixed;left:-9999px;opacity:0;user-select:text;-webkit-user-select:text";
+                    document.body.appendChild(ta);
+                    ta.select();
+                    var ok = document.execCommand("copy");
+                    ta.remove();
+                    return ok;
+                } catch (err) {
+                    return false;
+                }
+            }
+
+            function copyText(text) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); });
+                }
+                return Promise.resolve(fallbackCopy(text));
             }
 
             // Links: scrollable inside card, adjusting cleanly to screen height while buttons smoothly appear/disappear
@@ -1679,7 +1805,18 @@
                 a.querySelector(".name").textContent = l.name;
                 a.querySelector(".sub").textContent = subText;
 
+                var copyBtn = document.createElement("button");
+                copyBtn.type = "button";
+                copyBtn.className = "link-copy";
+                copyBtn.style.setProperty("--c", "var(--accent-" + (l.color || 5) + ")");
+                copyBtn.dataset.copyValue = l.copy || l.url;
+                copyBtn.dataset.copyMode = l.copy ? "user" : "url";
+                copyBtn.setAttribute("aria-label", "Copy " + l.name + (l.copy ? " username" : " link"));
+                copyBtn.title = l.copy ? "Copy username" : "Copy link";
+                copyBtn.innerHTML = COPY_ICO;
+
                 li.appendChild(a);
+                li.appendChild(copyBtn);
                 return li;
             }
 
@@ -1952,22 +2089,39 @@
                 el.style.setProperty("--my", (e.clientY - r.top) + "px");
             });
 
-            // Copy-to-clipboard links (Discord)
+            // Copy-to-clipboard (Discord items + per-card Copy link buttons)
             list.addEventListener("click", function (e) {
+                var copyBtn = e.target.closest(".link-copy");
+                if (copyBtn) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var val = copyBtn.dataset.copyValue;
+                    var li = copyBtn.closest("li");
+                    var a = li ? li.querySelector(".link") : null;
+                    var sub = a ? a.querySelector(".sub") : null;
+                    if (sub && !sub.dataset.orig) sub.dataset.orig = sub.textContent;
+                    copyText(val).then(function (ok) {
+                        copyBtn.classList.add("is-copied");
+                        copyBtn.innerHTML = CHECK_ICO;
+                        if (sub) sub.textContent = ok ? (copyBtn.dataset.copyMode === "user" ? "Copied: " + val : "Link copied!") : val;
+                        clearTimeout(copyBtn._t);
+                        copyBtn._t = setTimeout(function () {
+                            copyBtn.classList.remove("is-copied");
+                            copyBtn.innerHTML = COPY_ICO;
+                            if (sub && sub.dataset.orig) sub.textContent = sub.dataset.orig;
+                        }, 1800);
+                    });
+                    return;
+                }
                 var el = e.target.closest(".link[data-copy]");
                 if (!el) return;
                 e.preventDefault();
-                var text = el.dataset.copy, sub = el.querySelector(".sub");
-                function done(ok) {
-                    sub.textContent = ok ? "Copied: " + text : "Username: " + text;
+                var text = el.dataset.copy, subEl = el.querySelector(".sub");
+                copyText(text).then(function (ok) {
+                    subEl.textContent = ok ? "Copied: " + text : "Username: " + text;
                     clearTimeout(el._t);
-                    el._t = setTimeout(function () { sub.textContent = el.dataset.label; }, 1800);
-                }
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-                } else {
-                    done(false);
-                }
+                    el._t = setTimeout(function () { subEl.textContent = el.dataset.label; }, 1800);
+                });
             });
 
             // Background orbs ease toward the pointer
@@ -2309,78 +2463,92 @@
                 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
                 function buildCard(l, dir) {
-                    var a = document.createElement("a");
-                    a.className = "spot-card is-entering";
+                    var card = document.createElement("div");
+                    card.className = "spot-card is-entering";
+                    card.setAttribute("role", "group");
                     var subText = l.label || (l.url ? shortUrl(l.url) : "");
                     var accent = "var(--accent-" + (l.color || 5) + ")";
-                    a.style.setProperty("--c", accent);
-                    a.style.setProperty("--dir", dir >= 0 ? 1 : -1);
-                    if (l.color === 2) a.style.setProperty("--ic", "var(--accent-4)");
+                    card.style.setProperty("--c", accent);
+                    card.style.setProperty("--dir", dir >= 0 ? 1 : -1);
+                    if (l.color === 2) card.style.setProperty("--ic", "var(--accent-4)");
 
-                    if (l.copy) {
-                        a.href = "#";
-                        a.dataset.copy = l.copy;
-                        a.dataset.label = subText;
-                        a.setAttribute("aria-label", l.name + " - copy username " + l.copy);
-                    } else {
-                        a.href = l.url;
-                        a.target = "_blank";
-                        a.rel = "noopener noreferrer";
-                        a.setAttribute("aria-label", l.name + " - " + subText);
-                    }
+                    var primaryTag = l.copy
+                        ? '<button type="button" class="spot-cta"><span>Copy</span>' + COPY_ICO + '</button>'
+                        : '<a class="spot-cta" href="' + l.url + '" target="_blank" rel="noopener noreferrer"><span>Open</span>' + ARROW + '</a>';
+                    var copyLabel = l.copy ? "Copy username" : "Copy link";
 
-                    a.innerHTML =
+                    card.innerHTML =
                         '<div class="spot-top">' +
                         '<span class="spot-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[l.icon] || "") + '</svg></span>' +
                         '<span class="spot-meta"><span class="spot-name"></span><span class="spot-sub"></span></span>' +
-                        '<span class="spot-cta"><span></span>' + (l.copy ? COPY_SVG : ARROW) + '</span>' +
+                        '<div class="spot-actions">' +
+                            primaryTag +
+                            '<button type="button" class="spot-copy">' + COPY_ICO + '<span>' + copyLabel + '</span></button>' +
+                        '</div>' +
                         '</div>' +
                         '<p class="spot-note"></p>' +
                         '<div class="spot-progress"><div class="spot-bar"></div></div>';
 
-                    a.querySelector(".spot-name").textContent = l.name;
-                    a.querySelector(".spot-sub").textContent = subText;
-                    a.querySelector(".spot-cta span").textContent = l.copy ? "Copy" : "Open";
-                    a.querySelector(".spot-note").textContent = l.note || ("Explore " + l.name + " (" + subText + ")");
+                    card.querySelector(".spot-name").textContent = l.name;
+                    card.querySelector(".spot-sub").textContent = subText;
+                    card.querySelector(".spot-note").textContent = l.note || ("Explore " + l.name + " (" + subText + ")");
 
-                    // Interactive 3D tilt + spotlight follow
-                    a.addEventListener("pointermove", function (e) {
-                        if (reduce) return;
-                        var r = a.getBoundingClientRect();
-                        var px = (e.clientX - r.left) / r.width;
-                        var py = (e.clientY - r.top) / r.height;
-                        a.style.setProperty("--mx", (e.clientX - r.left) + "px");
-                        a.style.setProperty("--my", (e.clientY - r.top) + "px");
-                        a.style.setProperty("--ry", ((px - 0.5) * 8).toFixed(2) + "deg");
-                        a.style.setProperty("--rx", ((0.5 - py) * 7).toFixed(2) + "deg");
-                    });
-                    a.addEventListener("pointerleave", function () {
-                        a.style.setProperty("--rx", "0deg");
-                        a.style.setProperty("--ry", "0deg");
-                    });
+                    var ctaEl = card.querySelector(".spot-cta");
+                    var copyBtn = card.querySelector(".spot-copy");
+                    var subEl = card.querySelector(".spot-sub");
 
-                    if (l.copy) {
-                        a.addEventListener("click", function (e) {
-                            e.preventDefault();
-                            var sub = a.querySelector(".spot-sub"), cta = a.querySelector(".spot-cta span");
-                            function done(ok) {
-                                sub.textContent = ok ? "Copied: " + l.copy : "Username: " + l.copy;
-                                cta.textContent = ok ? "Copied" : "Shown";
-                                clearTimeout(a._ct);
-                                a._ct = setTimeout(function () {
-                                    sub.textContent = subText;
-                                    cta.textContent = "Copy";
-                                }, 1800);
-                            }
-                            if (navigator.clipboard && navigator.clipboard.writeText) {
-                                navigator.clipboard.writeText(l.copy).then(function () { done(true); }, function () { done(false); });
-                            } else {
-                                done(false);
-                            }
+                    function triggerCopy(btn, labelAfter) {
+                        var val = l.copy || l.url;
+                        copyText(val).then(function (ok) {
+                            subEl.textContent = ok ? (l.copy ? "Copied: " + val : "Link copied!") : val;
+                            btn.classList.add("is-copied");
+                            btn.innerHTML = CHECK_ICO + '<span>' + (ok ? labelAfter : "Shown") + '</span>';
+                            clearTimeout(card._ct);
+                            card._ct = setTimeout(function () {
+                                subEl.textContent = subText;
+                                btn.classList.remove("is-copied");
+                                btn.innerHTML = COPY_ICO + '<span>' + copyLabel + '</span>';
+                                if (l.copy && ctaEl) ctaEl.innerHTML = '<span>Copy</span>' + COPY_ICO;
+                            }, 1800);
                         });
                     }
 
-                    return a;
+                    copyBtn.addEventListener("click", function (e) {
+                        e.stopPropagation();
+                        triggerCopy(copyBtn, "Copied!");
+                    });
+
+                    if (l.copy) {
+                        ctaEl.addEventListener("click", function (e) {
+                            e.stopPropagation();
+                            triggerCopy(copyBtn, "Copied!");
+                            ctaEl.querySelector("span").textContent = "Copied";
+                        });
+                    }
+
+                    card.addEventListener("click", function (e) {
+                        if (e.target.closest("a, button")) return;
+                        if (l.copy) triggerCopy(copyBtn, "Copied!");
+                        else if (ctaEl) ctaEl.click();
+                    });
+
+                    // Interactive 3D tilt + spotlight follow
+                    card.addEventListener("pointermove", function (e) {
+                        if (reduce) return;
+                        var r = card.getBoundingClientRect();
+                        var px = (e.clientX - r.left) / r.width;
+                        var py = (e.clientY - r.top) / r.height;
+                        card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+                        card.style.setProperty("--my", (e.clientY - r.top) + "px");
+                        card.style.setProperty("--ry", ((px - 0.5) * 8).toFixed(2) + "deg");
+                        card.style.setProperty("--rx", ((0.5 - py) * 7).toFixed(2) + "deg");
+                    });
+                    card.addEventListener("pointerleave", function () {
+                        card.style.setProperty("--rx", "0deg");
+                        card.style.setProperty("--ry", "0deg");
+                    });
+
+                    return card;
                 }
 
                 function clearTimer() {
