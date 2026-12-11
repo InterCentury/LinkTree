@@ -103,6 +103,7 @@
         }
 
         @media (max-height: 620px) {
+
             html,
             body {
                 height: auto;
@@ -132,6 +133,8 @@
             overflow: hidden;
             background: var(--ink);
             filter: saturate(1.3);
+            will-change: opacity;
+            transform: translateZ(0);
             transition: opacity 1.08s ease .125s, visibility 0s linear 1.25s
         }
 
@@ -144,6 +147,7 @@
         .glows {
             position: absolute;
             inset: 0;
+            will-change: transform, opacity;
             transition: transform 1.25s var(--ease), filter 1.17s ease
         }
 
@@ -158,6 +162,7 @@
             background: radial-gradient(circle, var(--c) 0%, transparent 70%);
             filter: blur(46px);
             mix-blend-mode: screen;
+            will-change: transform, opacity;
             opacity: 0;
             animation:
                 glowIn 1.83s var(--ease) var(--delay) forwards,
@@ -1254,6 +1259,76 @@
             box-shadow: 0 8px 22px -10px var(--c)
         }
 
+        /* Mobile / touch optimization: keep landing animations 100% compositor-only (zero runtime blur/backdrop passes) */
+        @media (max-width: 959px),
+        (pointer: coarse) {
+            .glows {
+                transition: transform 1.25s var(--ease), opacity 1.05s ease
+            }
+
+            body.ready .glows {
+                transform: scale3d(2.3, 2.3, 1);
+                opacity: 0;
+                filter: none
+            }
+
+            .glow {
+                width: 68vmin;
+                height: 68vmin;
+                margin: -34vmin 0 0 -34vmin;
+                filter: none;
+                mix-blend-mode: normal;
+                background: radial-gradient(circle, var(--c) 0%, color-mix(in srgb, var(--c) 45%, transparent) 28%, color-mix(in srgb, var(--c) 14%, transparent) 52%, transparent 72%)
+            }
+
+            .orb {
+                filter: none
+            }
+
+            .orb.a {
+                background: radial-gradient(circle, var(--steel) 0%, color-mix(in srgb, var(--steel) 38%, transparent) 34%, transparent 72%)
+            }
+
+            .orb.b {
+                background: radial-gradient(circle, var(--accent-1) 0%, color-mix(in srgb, var(--accent-1) 38%, transparent) 34%, transparent 72%)
+            }
+
+            body.ready main {
+                animation: none
+            }
+
+            .card {
+                background: rgba(12, 21, 43, .92);
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+                will-change: transform, opacity;
+                animation-name: cardInMob
+            }
+
+            .rise {
+                will-change: transform, opacity;
+                animation-name: riseMob
+            }
+
+            .links li:nth-child(n+5).rise {
+                animation: none
+            }
+        }
+
+        @keyframes cardInMob {
+            from {
+                opacity: 0;
+                transform: translate3d(0, 26px, 0) scale3d(.96, .96, 1)
+            }
+        }
+
+        @keyframes riseMob {
+            from {
+                opacity: 0;
+                transform: translate3d(0, 14px, 0)
+            }
+        }
+
         /* PC / widescreen landscape: align card left and reveal interactive accent fog + spotlight cards on the right */
         @media (min-aspect-ratio: 6/5) and (min-width: 960px) {
             main {
@@ -1347,16 +1422,23 @@
 
         <aside class="showcase" id="showcase" aria-label="Featured link cards">
             <div class="show-head">
-                <span class="show-label"><i class="show-dot"></i>Spotlight <span class="show-count" id="showCount">01 / 09</span></span>
+                <span class="show-label"><i class="show-dot"></i>Spotlight <span class="show-count" id="showCount">01 /
+                        09</span></span>
                 <div class="show-ctrls">
                     <button type="button" class="show-btn" id="showPrev" aria-label="Previous link">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m15 18-6-6 6-6" />
+                        </svg>
                     </button>
                     <button type="button" class="show-btn" id="showToggle" aria-label="Pause cycling">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M9 6v12M15 6v12" />
+                        </svg>
                     </button>
                     <button type="button" class="show-btn" id="showNext" aria-label="Next link">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m9 18 6-6-6-6" />
+                        </svg>
                     </button>
                 </div>
             </div>
@@ -2144,9 +2226,9 @@
 
                     a.innerHTML =
                         '<div class="spot-top">' +
-                            '<span class="spot-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[l.icon] || "") + '</svg></span>' +
-                            '<span class="spot-meta"><span class="spot-name"></span><span class="spot-sub"></span></span>' +
-                            '<span class="spot-cta"><span></span>' + (l.copy ? COPY_SVG : ARROW) + '</span>' +
+                        '<span class="spot-ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[l.icon] || "") + '</svg></span>' +
+                        '<span class="spot-meta"><span class="spot-name"></span><span class="spot-sub"></span></span>' +
+                        '<span class="spot-cta"><span></span>' + (l.copy ? COPY_SVG : ARROW) + '</span>' +
                         '</div>' +
                         '<p class="spot-note"></p>' +
                         '<div class="spot-progress"><div class="spot-bar"></div></div>';
@@ -2345,15 +2427,19 @@
             Promise.all([minWait, Promise.race([loaded, maxWait])]).then(function () {
                 measureBio();
                 renderLinkNav();
-                document.body.classList.add("ready");
-                pageReady = true;
-                setTimeout(function () {
-                    linkEffectsReady = true;
-                    updateLinkVisibility();
-                }, reduce ? 100 : 1400);
-                scheduleLinkCycle();
-                if (window._startShowcaseCycle) window._startShowcaseCycle();
-                setTimeout(function () { if (splashEl) splashEl.remove(); }, 1500);
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                        document.body.classList.add("ready");
+                        pageReady = true;
+                        setTimeout(function () {
+                            linkEffectsReady = true;
+                            updateLinkVisibility();
+                        }, reduce ? 100 : 1400);
+                        scheduleLinkCycle();
+                        if (window._startShowcaseCycle) window._startShowcaseCycle();
+                        setTimeout(function () { if (splashEl) splashEl.remove(); }, 1500);
+                    });
+                });
             });
         })();
     </script>
